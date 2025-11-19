@@ -1,6 +1,6 @@
 DB_CONFIG = {
-    "username": "username",
-    "password": "password",
+    "username": "pleimer",
+    "password": "AlexaAndrea12!",
     "port": 3306,
     "host": "localhost",
     "database": "library",
