@@ -9,10 +9,120 @@ from models.User import User
 UFID = "88717127"
 FULLNAME = "Leimer, Patrick"
 
+# Connecting to the database
 conn = connect(user=DB_CONFIG["username"], password=DB_CONFIG["password"], host=DB_CONFIG["host"],
                database=DB_CONFIG["database"], port=DB_CONFIG["port"])#, collation='utf8mb4_unicode_ci')
 
+# Disable Auto-Commit
+# conn.autocommit = False
+
 cur = conn.cursor()
+# What does cursor() do?
+# It creates a cursor object that allows you to execute SQL commands and fetch results from the database.
+# what is a cursor object? 
+# A cursor object is a database object that allows you to execute SQL commands and fetch results from the database.
+
+# -------------------- Helper functions --------------------------
+def convert_db_book_to_object(rows: list) -> list[Book]:
+    """
+    Converts a list of database rows (from fetchall()) to a list of Book objects.
+    
+    rows - A list of tuples, where each tuple contains (isbn, title, author, publication_year, publisher, num_owned)
+    
+    returns a list of Book objects
+    """
+    if rows is None or len(rows) == 0:
+        return []
+
+    return [Book(
+        isbn=row[0],
+        title=row[1],
+        author=row[2],
+        publication_year=row[3] if row[3] is not None else -1,
+        publisher=row[4],
+        num_owned=row[5] if row[5] is not None else -1
+    ) for row in rows]
+    
+
+def convert_db_user_to_object(rows: list) -> list[User]:
+    """
+    Converts a list of database rows (from fetchall()) to a list of User objects.
+    
+    rows - A list of tuples, where each tuple contains (account_id, name, address, phone_number, email)
+    
+    returns a list of User objects
+    """
+    if rows is None or len(rows) == 0:
+        return []
+    
+    return [User(
+        account_id=row[0],
+        name=row[1],
+        address=row[2],
+        phone_number=row[3],
+        email=row[4]
+    ) for row in rows]
+
+
+def convert_db_loan_to_object(rows: list) -> list[Loan]:
+    """
+    Converts a list of database rows (from fetchall()) to a list of Loan objects.
+    
+    rows - A list of tuples, where each tuple contains (isbn, account_id, checkout_date, due_date)
+    
+    returns a list of Loan objects
+    """
+    if rows is None or len(rows) == 0:
+        return []
+    
+    return [Loan(
+        isbn=row[0],
+        account_id=row[1],
+        checkout_date=row[2].isoformat() if row[2] is not None else None,
+        due_date=row[3].isoformat() if row[3] is not None else None
+    ) for row in rows]
+
+
+def convert_db_loan_history_to_object(rows: list) -> list[LoanHistory]:
+    """
+    Converts a list of database rows (from fetchall()) to a list of LoanHistory objects.
+    
+    rows - A list of tuples, where each tuple contains (isbn, account_id, checkout_date, due_date, return_date)
+    
+    returns a list of LoanHistory objects
+    """
+    if rows is None or len(rows) == 0:
+        return []
+    
+    return [LoanHistory(
+        isbn=row[0],
+        account_id=row[1],
+        checkout_date=row[2].isoformat() if row[2] is not None else None,
+        due_date=row[3].isoformat() if row[3] is not None else None,
+        return_date=row[4].isoformat() if row[4] is not None else None
+    ) for row in rows]
+
+
+
+def convert_db_waitlist_to_object(rows: list) -> list[Waitlist]:
+    """
+    Converts a list of database rows (from fetchall()) to a list of Waitlist objects.
+    
+    rows - A list of tuples, where each tuple contains (isbn, account_id, place_in_line)
+    
+    returns a list of Waitlist objects
+    """
+    if rows is None or len(rows) == 0:
+        return []
+    
+    return [Waitlist(
+        isbn=row[0],
+        account_id=row[1],
+        place_in_line=row[2] if row[2] is not None else -1
+    ) for row in rows]
+
+# -------------------- Helper functions --------------------------
+
 
 
 def add_book(new_book: Book = None):
@@ -20,15 +130,35 @@ def add_book(new_book: Book = None):
     new_book - A Book object containing a new book to be inserted into the DB in the Books table.
         new_book and its attributes will never be None.
     """
-    pass
-
+    try:
+        cur.execute(
+            "INSERT INTO Book (isbn, title, author, publication_year, publisher, num_owned) VALUES (?, ?, ?, ?, ?, ?)",
+            (new_book.isbn, new_book.title, new_book.author, new_book.publication_year, new_book.publisher, new_book.num_owned)
+        )
+        conn.commit()
+        print("Book added successfully.")    
+    
+    except mariadb.Error as e:
+        print(f"Error adding book: {e}")
+    
 
 def add_user(new_user: User = None):
     """
     new_user - A User object containing a new user to be inserted into the DB in the Users table.
         new_user and its attributes will never be None.
     """
-    pass
+    
+    try: 
+        cur.execute( 
+            "INSERT INTO User (account_id, name, address, phone_number, email) VALUES (?, ?, ?, ?, ?)",
+            (new_user.account_id, new_user.name, new_user.address, new_user.phone_number, new_user.email)
+        )
+        conn.commit()
+        print("User added successfully.")
+
+    except mariadb.Error as e:
+        print(f"Error adding user: {e}")
+    
 
 
 def edit_user(original_account_id: str = None, new_user: User = None):
@@ -49,7 +179,17 @@ def checkout_book(isbn: str = None, account_id: str = None):
     isbn - A string containing the ISBN for the book being checked out. isbn will never be None.
     account_id - A string containing the account id of the user checking out a book. account_id will never be None.
     """
-    pass
+    try: 
+        curr.execute(
+            "INSERT INTO Loan (isbn, account_id, checkout_date, due_date) VALUES (?, ?, CURRENT_DATE, DATE_ADD(CURRENT_DATE, INTERVAL 14 DAY))",
+            (isbn, account_id)
+        )
+        conn.commit()
+        print("Book checked out successfully.")
+    except mariadb.Error as e:
+        print(f"Error checking out book: {e}")
+                
+    
 
 
 def waitlist_user(isbn: str = None, account_id: str = None) -> int:
@@ -131,6 +271,8 @@ def get_filtered_users(filter_attributes: User = None, use_patterns: bool = Fals
     returns a list of User objects with users who meet the qualifications of the filters. If no users meet the requirements,
      then an empty list is returned.
     """
+
+    
     return []
 
 
@@ -225,8 +367,26 @@ def number_in_stock(isbn: str = None) -> int:
         calculated as how many copies the branch owns minus how many copies are checked out to users. If the library does
         not own the book, then -1 should be returned.
     """
-    return 0
+    cur.execute(
+        "SELECT num_owned FROM Book WHERE isbn = ?",
+        (isbn,)    )
+    bOwnedCt = cur.fetchone()
+    # fethchone() returns a single tuple or None if no more rows are available
+    # more efficient than fetchall() when only one row is expected
+    
+    if bOwnedCt is None:
+        return -1
+    
+    cur.execute(
+        "SELECT COUNT(*) FROM Loan WHERE isbn = ?",
+        (isbn,)
+    )
 
+    bLoanedCt = cur.fetchone()
+    num_checked_out = bLoanedCt[0] if bLoanedCt else 0
+
+    return max(bOwnedCt[0] - num_checked_out, 0)
+        
 
 def place_in_line(isbn: str = None, account_id: str = None) -> int:
     """
@@ -236,8 +396,19 @@ def place_in_line(isbn: str = None, account_id: str = None) -> int:
     returns what place in line the user with the corresponding account_id is in for the book with the corresponding ISBN. If
         the user is not on the waitlist for that book, then -1 should be returned.
     """
-    return 0
-
+    try:
+        cur.execute(
+            "SELECT place_in_line FROM Waitlist WHERE isbn = ? AND account_id = ?",
+            (isbn, account_id)
+        )
+        plcInLine = cur.fetchone()
+        if plcInLine is None:
+            return -1
+        return plcInLine[0]
+    except mariadb.Error as e:
+        print(f"Error retrieving place in line: {e}")
+        
+    return -1
 
 def line_length(isbn: str = None) -> int:
     """
@@ -253,11 +424,22 @@ def save_changes():
     """
     Commits all changes made to the db.
     """
-    pass
+    try:
+        conn.commit()
+        print("Changes saved successfully.")
+    except mariadb.Error as e:
+        print(f"Error saving changes: {e}")
+        conn.rollback()
+
 
 
 def close_connection():
     """
     Closes the cursor and connection.
     """
-    pass
+    if cur is not None:
+        cur.close()
+    if conn is not None:
+        conn.close()
+    print("Connection closed.")
+    

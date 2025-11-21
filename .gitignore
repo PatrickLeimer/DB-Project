@@ -9,3 +9,11 @@ private_tests.py
 DONTPUSHDBHANDLER.py
 Specification.md
 ER.svg
+old_handler.py
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.venv
