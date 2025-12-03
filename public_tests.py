@@ -58,7 +58,7 @@ class PublicTests(TestCase):
         self.db.add_book(new_book=new_book)
 
         self.db.cur.execute("SELECT isbn, title, author, publication_year, publisher, num_owned "
-                         "FROM Book WHERE isbn = %s", (new_book.isbn,))
+                         "FROM Book WHERE isbn = ?", (new_book.isbn,))
 
         inserted_book = self.db.cur.fetchone()
 
@@ -78,12 +78,12 @@ class PublicTests(TestCase):
         self.db.edit_user(original_account_id=original_account_id, new_user=new_user)
 
         self.db.cur.execute("SELECT account_id, name, address, phone_number, email "
-                         "FROM User WHERE account_id = %s", (new_user.account_id,))
+                         "FROM User WHERE account_id = ?", (new_user.account_id,))
 
         edited_user = self.db.cur.fetchone()
 
         self.db.cur.execute("SELECT account_id, name, address, phone_number, email "
-                         "FROM User WHERE account_id = %s", (original_account_id,))
+                         "FROM User WHERE account_id = ?", (original_account_id,))
 
         old_user = self.db.cur.fetchone()
 
@@ -102,7 +102,7 @@ class PublicTests(TestCase):
 
         self.db.checkout_book(random_book, random_user)
 
-        self.db.cur.execute("SELECT isbn, account_id, checkout_date, due_date FROM Loan WHERE isbn = %s AND account_id = %s", (random_book, random_user))
+        self.db.cur.execute("SELECT isbn, account_id, checkout_date, due_date FROM Loan WHERE isbn = ? AND account_id = ?", (random_book, random_user))
 
         inserted_loan = self.db.cur.fetchone()
 
@@ -124,7 +124,7 @@ class PublicTests(TestCase):
         self.assertEqual(1, place_in_line)
 
         self.db.cur.execute("SELECT isbn, account_id, place_in_line "
-                            "FROM Waitlist WHERE isbn = %s AND account_id = %s", (loaned_book_isbn, random_user))
+                            "FROM Waitlist WHERE isbn = ? AND account_id = ?", (loaned_book_isbn, random_user))
 
         inserted_waitlist = self.db.cur.fetchone()
 
@@ -138,7 +138,7 @@ class PublicTests(TestCase):
 
         self.db.update_waitlist(isbn=isbn)
 
-        self.db.cur.execute("SELECT isbn, account_id, place_in_line FROM Waitlist WHERE isbn = %s", (isbn,))
+        self.db.cur.execute("SELECT isbn, account_id, place_in_line FROM Waitlist WHERE isbn = ?", (isbn,))
 
         waitlist = self.db.cur.fetchall()
 
@@ -163,7 +163,7 @@ class PublicTests(TestCase):
         self.db.return_book(isbn=isbn, account_id=account_id)
 
         self.db.cur.execute("SELECT isbn, account_id, checkout_date, due_date, return_date "
-                            "FROM LoanHistory WHERE isbn = %s AND account_id = %s ", (isbn, account_id))
+                            "FROM LoanHistory WHERE isbn = ? AND account_id = ? ", (isbn, account_id))
 
         loan_history = self.db.cur.fetchone()
 
@@ -173,7 +173,7 @@ class PublicTests(TestCase):
         self.assertEqual(due_date, loan_history[3].isoformat())
         self.assertEqual(return_date, loan_history[4].isoformat())
 
-        self.db.cur.execute("SELECT * FROM Loan WHERE isbn = %s AND account_id = %s", (isbn, account_id))
+        self.db.cur.execute("SELECT * FROM Loan WHERE isbn = ? AND account_id = ?", (isbn, account_id))
         self.assertIsNone(self.db.cur.fetchone())
 
 
@@ -186,7 +186,7 @@ class PublicTests(TestCase):
         self.db.grant_extension(isbn=isbn, account_id=account_id)
 
         self.db.cur.execute("SELECT isbn, account_id, checkout_date, due_date "
-                            "FROM Loan WHERE isbn = %s AND account_id = %s ", (isbn, account_id))
+                            "FROM Loan WHERE isbn = ? AND account_id = ? ", (isbn, account_id))
 
         loan = self.db.cur.fetchone()
 
@@ -263,13 +263,13 @@ class PublicTests(TestCase):
 
     def test_save_changes(self):
         test_account_id = 'test_id'
-        self.db.cur.execute("INSERT INTO User (account_id) VALUES (%s)", (test_account_id,))
+        self.db.cur.execute("INSERT INTO User (account_id) VALUES (?)", (test_account_id,))
         self.db.save_changes()
         self.db.cur.close()
         self.db.conn.close()
         self.db = reload(db)
 
-        self.db.cur.execute("SELECT account_id FROM User WHERE account_id = %s", (test_account_id,))
+        self.db.cur.execute("SELECT account_id FROM User WHERE account_id = ?", (test_account_id,))
         result = self.db.cur.fetchone()
 
         self.assertEqual(test_account_id, result[0])
