@@ -63,7 +63,7 @@ python main.py
 - **`models/`**: Python classes representing database entities (`Book`, `User`, `Loan`, etc.).
 - **`helper_functions.py`**: Utility functions used by the CLI.
 - **`public_tests.py`**: Unit tests to verify the correctness of the backend functions.
-- **`data/`**: SQL files containing initial dataset.
+- **`data`**: SQL files containing initial dataset.
 
 ## Database Schema
 
@@ -93,4 +93,3 @@ The system includes several advanced database features defined in `project.sql`:
 ## Author
 
 **Name:** Leimer, Patrick
-**UFID:** 88717127
