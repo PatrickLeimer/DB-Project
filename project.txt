@@ -1,12 +1,4 @@
-/* 
-CIS 4301 Project SQL Queries
-Name: Leimer, Patrick
-UFID: 88717127
-*/
-
-/* 
-1. Create a View, OverdueBooks, containing users with overdue loans, and how many days they are overdue by 
-*/
+-- 1
 CREATE VIEW OverdueBooks AS
 SELECT
     u.account_id,
@@ -18,10 +10,7 @@ FROM Loan AS l
 JOIN User AS u ON l.account_id = u.account_id
 WHERE l.due_date < CURRENT_DATE();
 
-
-/* 
-2. Create a View, NumOfExtensions, containing users that have gotten an extension on a loan, and include how many loans they've received an extension on. 
-*/
+-- 2
 CREATE VIEW NumOfExtensions AS
 SELECT
     u.account_id,
@@ -32,10 +21,7 @@ JOIN User AS u ON l.account_id = u.account_id
 WHERE l.due_date > DATE_ADD(l.checkout_date, INTERVAL 14 DAY)
 GROUP BY u.account_id, u.name;
 
-
-/* 
-3. Create a Trigger, UpdateWaitlist, that automatically updates a user's place in line in a book's waitlist whenever that book is returned 
-*/
+-- 3 
 DELIMITER //
 CREATE TRIGGER UpdateWaitlist
 AFTER INSERT ON LoanHistory
@@ -52,9 +38,7 @@ END //
 DELIMITER ;
 
 
-/* 
-4. Create a Trigger, InsertLoanHistory, that automatically inserts a new LoanHistory record when a row in Loan is deleted 
-*/
+-- 4
 DELIMITER //
 CREATE TRIGGER InsertLoanHistory
 AFTER DELETE ON Loan
@@ -78,10 +62,7 @@ END //
 DELIMITER ;
 
 
-/* 
-5. Using the given CREATE TABLE commands in the SQL files as a starting point, add Foreign Key constraints wherever reasonable. 
-*/
-
+-- 5
 CREATE TABLE Book (
     isbn             VARCHAR(16)  PRIMARY KEY,
     title            VARCHAR(256) NOT NULL,
@@ -130,9 +111,7 @@ CREATE TABLE Waitlist (
 );
 
 
-/* 
-6. Find the soonest due date for all books that are currently waitlisted 
-*/
+-- 6 
 SELECT
     w.isbn,
     b.title,
@@ -143,39 +122,20 @@ JOIN Book AS b ON b.isbn = w.isbn
 GROUP BY w.isbn, b.title;
 
 
-/* 
-7. Find all the books that have been checked out, are currently checked out, and currently waitlisted. For each of these cases find how many times that has happened 
-*/
+-- 7 
 SELECT
     b.isbn,
     b.title,
-    COALESCE(h.total_checked_out, 0)    AS total_checked_out,
-    COALESCE(l.currently_checked_out, 0) AS currently_checked_out,
-    COALESCE(w.currently_waitlisted, 0)  AS currently_waitlisted
-FROM Book AS b
-LEFT JOIN (
-    SELECT isbn, COUNT(*) AS total_checked_out
-    FROM LoanHistory
-    GROUP BY isbn
-) AS h ON b.isbn = h.isbn
-LEFT JOIN (
-    SELECT isbn, COUNT(*) AS currently_checked_out
-    FROM Loan
-    GROUP BY isbn
-) AS l ON b.isbn = l.isbn
-LEFT JOIN (
-    SELECT isbn, COUNT(*) AS currently_waitlisted
-    FROM Waitlist
-    GROUP BY isbn
-) AS w ON b.isbn = w.isbn
-WHERE COALESCE(h.total_checked_out,0) > 0
-   OR COALESCE(l.currently_checked_out,0) > 0
-   OR COALESCE(w.currently_waitlisted,0) > 0;
+    (SELECT COUNT(*) FROM LoanHistory lh WHERE lh.isbn = b.isbn) AS times_checked_out_history,
+    (SELECT COUNT(*) FROM Loan l        WHERE l.isbn  = b.isbn) AS currently_checked_out,
+    (SELECT COUNT(*) FROM Waitlist w    WHERE w.isbn  = b.isbn) AS currently_waitlisted
+FROM Book b
+HAVING times_checked_out_history > 0
+   AND currently_checked_out     > 0
+   AND currently_waitlisted      > 0;
 
 
-/* 
-8. Find users who share an address with other users 
-*/
+-- 8
 SELECT u.*
 FROM User AS u
 JOIN (

@@ -9,24 +9,26 @@ def load_db(data_dir='data/', verbose=True, parent_cur=None, parent_conn=None):
         if parent_cur is None and parent_conn is None:
             username = DB_CONFIG["username"]
             password = DB_CONFIG["password"]
+            host= DB_CONFIG["host"]
             port = DB_CONFIG["port"]
 
             print(f"\nUsing:\n\tUsername: {username}\n\tPassword: {password}\n\tPort: {port}\n\tData Directory: {data_dir}")
 
-            conn = connect(username=username, password=password, host="localhost", port=port) # , collation='utf8mb4_unicode_ci')
+            conn = connect(username=username, password=password, host=host, port=port) # , collation='utf8mb4_unicode_ci')
             cur = conn.cursor()
         else:
             cur = parent_cur
 
-        cur.execute('CREATE DATABASE IF NOT EXISTS library')
-        cur.execute('USE library')
+        database = DB_CONFIG["database"]
+        cur.execute(f'CREATE DATABASE IF NOT EXISTS {database}')
+        cur.execute(f'USE {database}')
 
         if verbose:
             print()
             print("Connected to the DB")
             print("Inserting Data...")
 
-        filenames = ["book.sql", "user.sql", "loan_history.sql", "loan.sql", "waitlist.sql"]
+        filenames = ["loan_history.sql", "loan.sql", "waitlist.sql", "book.sql", "user.sql"]
 
         # Run through all the data files and execute them line by line
         for filename in filenames:
